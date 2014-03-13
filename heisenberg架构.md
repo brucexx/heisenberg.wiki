@@ -5,5 +5,5 @@
   使其更加适合用于更灵活的分库分表，减少db连接数的消耗<br>
 
 # 架构文档
-下面是当时在组内宣读的一个ppt，写的较为简单
+下面是当时在组内宣读的一个ppt<br>
 [heisenberg架构ppt](https://github.com/brucexx/myImgRepo/blob/master/%E5%88%86%E5%BA%93%E5%88%86%E8%A1%A8%E4%B8%AD%E9%97%B4%E4%BB%B6heisenberg.pptx)
