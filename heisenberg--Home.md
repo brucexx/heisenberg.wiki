@@ -14,7 +14,7 @@ Heisenberg服务器通过管理命令可以查看，如连接数，线程池，�
 
 具体请见<br>
 [heisenberg架构](https://github.com/brucexx/heisenberg/wiki/heisenberg%E6%9E%B6%E6%9E%84)<br>
-
+[heisenberg开发指南](https://github.com/brucexx/myImgRepo/blob/master/heisenberg%E5%BC%80%E5%8F%91%E6%89%8B%E5%86%8C.docx)
 google code有各历史版本信息：<br>
 https://code.google.com/p/heisenberg/ <br>
  
