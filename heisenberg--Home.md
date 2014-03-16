@@ -7,4 +7,5 @@ heisenberg是一款基于mysql协议的分库分表中间件，支持各种灵�
 [heisenberg架构](https://github.com/brucexx/heisenberg/wiki/heisenberg%E6%9E%B6%E6%9E%84)<br>
 
 代码移至：<br>
-https://code.google.com/p/heisenberg/
+https://code.google.com/p/heisenberg/ <br>
+代码不再在github进行维护，多谢！
