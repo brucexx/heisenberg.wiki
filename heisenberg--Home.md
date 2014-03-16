@@ -3,9 +3,19 @@ Welcome to the heisenberg wiki!<br>
 heisenberg是一款基于mysql协议的分库分表中间件，支持各种灵活的分库分表规则，<br>
 采用velocity的分库分表脚本进行自定义分库表<br>
 
+其优点：
+分库分表与应用脱离，分库表如同使用单库表一样 <br>
+减少db 连接数压力  <br>
+热重启配置  <br>
+可水平扩容  <br>
+遵守Mysql原生协议  <br>
+无语言限制，mysqlclient,c,java等都可以使用  <br>
+Heisenberg服务器通过管理命令可以查看，如连接数，线程池，结点等，并可以调整  <br>
+采用velocity的分库分表脚本进行自定义分库表，相当的灵活 <br>
+
 具体请见<br>
 [heisenberg架构](https://github.com/brucexx/heisenberg/wiki/heisenberg%E6%9E%B6%E6%9E%84)<br>
 
-代码移至：<br>
+google code地址：<br>
 https://code.google.com/p/heisenberg/ <br>
-代码不再在github进行维护，多谢！
+ 
