@@ -73,10 +73,12 @@ log4j.xml这个就不用说了<br>
        
 
 	<dataNode name="local_node">
+               <!--rwRule定义读写模式，这里的读写只有DML的读写分离,DDL,DAL等都是由主来承担，这里配置的是主从1:2的读从离，如果要彻底分离 m:0:s:1 -->
+                <!--<property name="rwRule">m:1,s:2</property>-->
 		<property name="dataSource">
-			<dataSourceRef>localDB</dataSourceRef>
-			<!-- slave,暂无 -->
-			<!-- dataSourceRef>ds_shard_slave$0-3</dataSourceRef -->
+			<dataSourceRef>localDB$0-3</dataSourceRef>
+			<!-- dataSourceRef>ds_shard_slave$0-3</dataSourceRef
+                        <dataSourceRef>disaster$0-3</dataSourceRef> -->
 		</property>
 		<property name="poolSize">5</property>
 		<property name="coreSize">5</property>
@@ -86,10 +88,11 @@ log4j.xml这个就不用说了<br>
        <!-- 这里也可以加属性 needEncrypt="true" 这种 ,password和server.xml一样-->
 	<dataSource name="localDB" type="mysql" >
 		<property name="location">
-			<location>127.0.0.1:3306/test</location>
+			<location>127.0.0.1:3306/test$00-03</location>
 		</property>
 		<property name="user">root</property>
 		<property name="password"></property>
+                 <property name="needEncrypt">false</property>
 	</dataSource>
 </heisenberg:schema>
 ```
@@ -270,6 +273,141 @@ mysql> explain select t.name from (select * from test ) as t left join test on t
 +------------+----------------------------------------------------------------------------------------------------------------+
 4 rows in set (0.30 sec)
 
+mysql> select * from test;
++----+---------+---------------------+
+| id | name    | create              |
++----+---------+---------------------+
+|  1 | brucexx | 2018-08-02 10:33:15 |
+|  2 | brucexx | 2018-08-02 10:33:15 |
++----+---------+---------------------+
+2 rows in set (0.02 sec)
+
+```
+explain这个命令不再用于看执行过程，而是用于查看语句的路由过程
+下面再来看看管理命令
+```
+mysql -utest -ptest -P4321 -h127.0.0.1 -Dtest
+Warning: Using a password on the command line interface can be insecure.
+Welcome to the MySQL monitor.  Commands end with ; or \g.
+Your MySQL connection id is 4
+Server version: 5.1.48-heisenberg CobarManager@Alibaba
+
+Copyright (c) 2000, 2015, Oracle and/or its affiliates. All rights reserved.
+
+Oracle is a registered trademark of Oracle Corporation and/or its
+affiliates. Other names may be trademarks of their respective
+owners.
+
+Type 'help;' or '\h' for help. Type '\c' to clear the current input statement.
+
+mysql> show @@help;
++--------------------------------------+-----------------------------------+
+| STATEMENT                            | DESCRIPTION                       |
++--------------------------------------+-----------------------------------+
+| clear @@slow where datanode = ?      | Clear slow sql by datanode        |
+| clear @@slow where schema = ?        | Clear slow sql by schema          |
+| kill @@connection id1,id2,...        | Kill the specified connections    |
+| offline                              | Change Cobar status to OFF        |
+| online                               | Change Cobar status to ON         |
+| reload @@config                      | Reload all config from file       |
+| reload @@route                       | Reload route config from file     |
+| reload @@user                        | Reload user config from file      |
+| rollback @@config                    | Rollback all config from memory   |
+| rollback @@route                     | Rollback route config from memory |
+| rollback @@user                      | Rollback user config from memory  |
+| show @@backend                       | Report backend connection status  |
+| show @@command                       | Report commands status            |
+| show @@connection                    | Report connection status          |
+| show @@connection.sql                | Report connection sql             |
+| show @@database                      | Report databases                  |
+| show @@datanode                      | Report dataNodes                  |
+| show @@datanode where schema = ?     | Report dataNodes                  |
+| show @@datasource                    | Report dataSources                |
+| show @@datasource where dataNode = ? | Report dataSources                |
+| show @@heartbeat                     | Report heartbeat status           |
+| show @@parser                        | Report parser status              |
+| show @@processor                     | Report processor status           |
+| show @@router                        | Report router status              |
+| show @@server                        | Report server status              |
+| show @@slow where datanode = ?       | Report datanode slow sql          |
+| show @@slow where schema = ?         | Report schema slow sql            |
+| show @@sql where id = ?              | Report specify SQL                |
+| show @@sql.detail where id = ?       | Report execute detail status      |
+| show @@sql.execute                   | Report execute status             |
+| show @@sql.slow                      | Report slow SQL                   |
+| show @@threadpool                    | Report threadPool status          |
+| show @@time.current                  | Report current timestamp          |
+| show @@time.startup                  | Report startup timestamp          |
+| show @@version                       | Report Cobar Server version       |
+| stop @@heartbeat name:time           | Pause dataNode heartbeat          |
+| switch @@datasource name:index       | Switch dataSource                 |
++--------------------------------------+-----------------------------------+
+37 rows in set (0.01 sec)
+
+mysql> reload @@config;
+Query OK, 1 row affected (0.09 sec)
+Reload config success
+
+mysql>  show @@connection  
+    -> ;
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| PROCESSOR  | ID   | HOST      | PORT  | LOCAL_PORT | SCHEMA | CHARSET | NET_IN | NET_OUT | ALIVE_TIME(S) | WRITE_ATTEMPTS | RECV_BUFFER | SEND_QUEUE | CHANNELS |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| Processor1 |    4 | 127.0.0.1 | 49413 |       4321 | NULL   | utf8    |    197 |    2168 |           101 |              0 |        4096 |          0 |     NULL |
+| Processor2 |    2 | 127.0.0.1 | 49395 |       8045 | NULL   | utf8    |    139 |     335 |           125 |              0 |        4096 |          0 |        0 |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+2 rows in set (0.02 sec)
+
+mysql> ;
+ERROR: 
+No query specified
+
+mysql>  show @@connection;
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| PROCESSOR  | ID   | HOST      | PORT  | LOCAL_PORT | SCHEMA | CHARSET | NET_IN | NET_OUT | ALIVE_TIME(S) | WRITE_ATTEMPTS | RECV_BUFFER | SEND_QUEUE | CHANNELS |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| Processor1 |    4 | 127.0.0.1 | 49413 |       4321 | NULL   | utf8    |    219 |    2800 |           118 |              0 |        4096 |          0 |     NULL |
+| Processor2 |    2 | 127.0.0.1 | 49395 |       8045 | NULL   | utf8    |    139 |     335 |           143 |              0 |        4096 |          0 |        0 |
+| Processor4 |    5 | 127.0.0.1 | 49436 |       8045 | NULL   | utf8    |    139 |     335 |             4 |              0 |        4096 |          0 |        0 |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+3 rows in set (0.00 sec)
+```
+比如我杀掉一个连接
+```
+
+mysql> kill @@connection 6;
+Query OK, 1 row affected (0.00 sec)
+
+mysql>  show @@connection;
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| PROCESSOR  | ID   | HOST      | PORT  | LOCAL_PORT | SCHEMA | CHARSET | NET_IN | NET_OUT | ALIVE_TIME(S) | WRITE_ATTEMPTS | RECV_BUFFER | SEND_QUEUE | CHANNELS |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| Processor1 |    4 | 127.0.0.1 | 49413 |       4321 | NULL   | utf8    |    373 |    5447 |           309 |              0 |        4096 |          0 |     NULL |
+| Processor2 |    2 | 127.0.0.1 | 49395 |       8045 | NULL   | utf8    |    139 |     335 |           333 |              0 |        4096 |          0 |        0 |
+| Processor5 |    6 | 127.0.0.1 | 49451 |       8045 | NULL   | utf8    |    139 |     335 |            73 |              0 |        4096 |          0 |        0 |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+3 rows in set (0.00 sec)
+
+mysql>  show @@connection;
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| PROCESSOR  | ID   | HOST      | PORT  | LOCAL_PORT | SCHEMA | CHARSET | NET_IN | NET_OUT | ALIVE_TIME(S) | WRITE_ATTEMPTS | RECV_BUFFER | SEND_QUEUE | CHANNELS |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+| Processor1 |    4 | 127.0.0.1 | 49413 |       4321 | NULL   | utf8    |    395 |    6145 |           321 |              0 |        4096 |          0 |     NULL |
+| Processor2 |    2 | 127.0.0.1 | 49395 |       8045 | NULL   | utf8    |    139 |     335 |           346 |              0 |        4096 |          0 |        0 |
+| Processor6 |    7 | 127.0.0.1 | 49461 |       8045 | NULL   | utf8    |    125 |     210 |             5 |              0 |        4096 |          0 |        0 |
++------------+------+-----------+-------+------------+--------+---------+--------+---------+---------------+----------------+-------------+------------+----------+
+3 rows in set (0.00 sec)
+
+mysql> select * from test;
+ERROR 2013 (HY000): Lost connection to MySQL server during query
+mysql> select * from test;
+ERROR 2006 (HY000): MySQL server has gone away
+No connection. Trying to reconnect...
+Connection id:    7
+Current database: test
+
+ERROR 1046 (HY000): No database selected
 mysql> 
 
 ```
+由于BIO杀掉后不会立即出现，只有发生查询才会体现出来，然后重新建立新的连接
