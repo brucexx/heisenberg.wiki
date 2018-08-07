@@ -175,3 +175,101 @@ tbPrefix是作用是把全表的数据以及映射值放到cache里面，相当�
 	
 </rule>
 ```
+## 运行代码
+下载代码 mvn eclipse一把，启动HeisenbergStartup这个类
+
+```
+hsb.home-->/Users/baidu/tmp/hsb
+hsb.log.home-->/Users/baidu/tmp/hsb/logs
+hsb.conf-->/Users/baidu/github/heisenberg/classes/
+loading properties file[/Users/baidu/github/heisenberg/classes/hsb.properties]
+backend BIO mode default..
+start hsb time:8286ms 
+
+
+```
+然后
+```
+mysql -utest -ptest -P8045 -h127.0.0.1 -Dtest
+Warning: Using a password on the command line interface can be insecure.
+Welcome to the MySQL monitor.  Commands end with ; or \g.
+Your MySQL connection id is 1
+Server version: 5.1.48-heisenberg Heisenberg Server author:BAIDU_xiongzhao@baidu.com (private)email:brucest0078@gmail.com
+
+Copyright (c) 2000, 2015, Oracle and/or its affiliates. All rights reserved.
+
+Oracle is a registered trademark of Oracle Corporation and/or its
+affiliates. Other names may be trademarks of their respective
+owners.
+
+Type 'help;' or '\h' for help. Type '\c' to clear the current input statement.
+
+mysql> show databases;
++----------+
+| DATABASE |
++----------+
+| test     |
++----------+
+1 row in set (0.00 sec)
+
+mysql> use test;
+rReading table information for completion of table and column names
+You can turn off this feature to get a quicker startup with -A
+
+Database changed
+mysql> show tables;
++----------------+
+| Tables_in_test |
++----------------+
+| test           |
+| test_00        |
+| test_01        |
+| test_02        |
+| test_03        |
++----------------+
+5 rows in set (0.02 sec)
+
+mysql> explain select * from test;
++------------+-------------------------+
+| DATA_NODE  | SQL                     |
++------------+-------------------------+
+| local_node | SELECT * FROM `test_00` |
+| local_node | SELECT * FROM `test_01` |
+| local_node | SELECT * FROM `test_02` |
+| local_node | SELECT * FROM `test_03` |
++------------+-------------------------+
+4 rows in set (0.02 sec)
+
+mysql> explain select count(*) from test;
++------------+--------------------------------+
+| DATA_NODE  | SQL                            |
++------------+--------------------------------+
+| local_node | SELECT COUNT(*) FROM `test_00` |
+| local_node | SELECT COUNT(*) FROM `test_01` |
+| local_node | SELECT COUNT(*) FROM `test_02` |
+| local_node | SELECT COUNT(*) FROM `test_03` |
++------------+--------------------------------+
+4 rows in set (0.01 sec)
+
+mysql> select count(*) from test;
++----------+
+| COUNT(*) |
++----------+
+|        2 |
++----------+
+1 row in set (0.04 sec)
+
+mysql> explain select t.name from (select * from test ) as t left join test on t.id=test.id where t.id in ('1',2,3,4,5,6);
++------------+----------------------------------------------------------------------------------------------------------------+
+| DATA_NODE  | SQL                                                                                                            |
++------------+----------------------------------------------------------------------------------------------------------------+
+| local_node | SELECT t.name FROM (SELECT * FROM `test_00`) AS T LEFT JOIN `test_00` ON t.id = test.id WHERE t.id IN (4)      |
+| local_node | SELECT t.name FROM (SELECT * FROM `test_01`) AS T LEFT JOIN `test_01` ON t.id = test.id WHERE t.id IN ('1', 5) |
+| local_node | SELECT t.name FROM (SELECT * FROM `test_02`) AS T LEFT JOIN `test_02` ON t.id = test.id WHERE t.id IN (2, 6)   |
+| local_node | SELECT t.name FROM (SELECT * FROM `test_03`) AS T LEFT JOIN `test_03` ON t.id = test.id WHERE t.id IN (3)      |
++------------+----------------------------------------------------------------------------------------------------------------+
+4 rows in set (0.30 sec)
+
+mysql> 
+
+```
